@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Transit Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+
+/* GLOBAL DARK MODERN THEME */
+body {
+    background: #121212; /* Dark Gray Background */
+    color: #e0e0e0; /* Light Gray Text */
+    font-family: 'Roboto', sans-serif; /* Modern Font */
+    padding: 20px;
+    margin: 0;
+}
+
+/* PAGE CONTAINER */
+.container {
+    max-width: 600px; /* Reduced width for focus */
+    margin: 40px auto;
+    background: #1e1e1e; /* Slightly lighter inner background */
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5); /* Subtle Shadow */
+}
+
+/* TITLE */
+h1 {
+    text-align: center;
+    color: #61dafb; /* Soft Aqua Blue Accent */
+    text-shadow: none;
+    margin-bottom: 30px;
+    font-size: 28px;
+    font-weight: 300;
+}
+
+/* INPUT BOXES & LABELS */
+.label {
+    font-size: 16px;
+    font-weight: 500;
+    color: #a0a0a0; /* Muted label color */
+    display: block; /* Ensure label takes full width */
+    margin-bottom: 5px;
+}
+
+input {
+    width: 100%;
+    background: #2b2b2b; /* Input field background */
+    border: 1px solid #3a3a3a;
+    padding: 12px;
+    font-size: 16px;
+    color: #e0e0e0;
+    margin-bottom: 25px;
+    border-radius: 8px;
+    transition: border-color 0.3s;
+}
+input:focus {
+    border-color: #61dafb; /* Highlight on focus */
+    outline: none;
+}
+
+/* CALCULATE BUTTON */
+button {
+    width: 100%;
+    padding: 15px;
+    font-size: 18px;
+    background: #61dafb; /* Soft Aqua Blue */
+    color: #1e1e1e;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    transition: background 0.3s, transform 0.1s;
+}
+button:hover {
+    background: #4cc9e8;
+}
+button:active {
+    transform: scale(0.99);
+}
+
+/* RESULT BOXES */
+.result-box {
+    border: 1px solid #3a3a3a;
+    padding: 20px;
+    margin-top: 25px;
+    border-radius: 8px;
+    background: #252525; /* Slightly darker result background */
+    line-height: 1.6;
+}
+
+/* HIGHLIGHTED RESULT */
+.highlight {
+    border: 2px solid #61dafb;
+    box-shadow: 0 0 10px rgba(97, 218, 251, 0.4); /* Soft blue glow */
+    background: #2a313e; /* Distinctive background for highlighted box */
+}
+
+/* RESULT LABELS */
+.result-label { /* New class for the small description labels */
+    font-size: 15px;
+    font-weight: normal;
+    color: #a0a0a0;
+    margin-right: 5px;
+}
+
+/* RESULT VALUE */
+.value {
+    font-size: 20px;
+    font-weight: bold;
+    color: #f0f0f0; /* Brightest text for the result */
+    text-shadow: none;
+    display: inline-block; /* Helps align with the label */
+    margin-bottom: 5px;
+}
+
+/* CATEGORY LABELS (0-500 Miles / 501+ Miles) */
+.result-box > div:first-child {
+    font-size: 18px;
+    font-weight: 600;
+    color: #61dafb;
+    margin-bottom: 15px;
+    border-bottom: 1px solid #3a3a3a;
+    padding-bottom: 5px;
+}
+
+@media (max-width: 600px) {
+    .container {
+        margin: 20px;
+        padding: 20px;
+    }
+}
+
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Transit Calculator</h1>
+
+    <label class="label">Transit Miles</label>
+    <input type="number" id="miles" placeholder="Enter Transit Miles">
+
+    <label class="label">Delivery End Backtrack</label>
+    <input type="text" id="delBacktrack" placeholder="MM/DD/YYYY HH:MM AM/PM (e.g., 10/09/2025 10:00 AM)">
+
+    <button onclick="calculate()">Calculate</button>
+
+    <div id="boxA" class="result-box">
+        <div>0–500 Miles</div>
+        <div><span class="result-label">Hours:</span> <span id="hoursA" class="value"></span></div>
+        <div><span class="result-label">Round Off:</span> <span id="roundA" class="value"></span></div>
+        <div><span class="result-label">Schedule Pickup Appointment End:</span></div>
+        <div id="scheduleA" class="value"></div>
+    </div>
+
+    <div id="boxB" class="result-box">
+        <div>501+ Miles</div>
+        <div><span class="result-label">Hours:</span> <span id="hoursB" class="value"></span></div>
+        <div><span class="result-label">Round Off:</span> <span id="roundB" class="value"></span></div>
+        <div><span class="result-label">Schedule Pickup Appointment End:</span></div>
+        <div id="scheduleB" class="value"></div>
+    </div>
+
+</div>
+
+<script>
+// NOTE: You must include the moment.js library for this code to work.
+
+// Parse date in multiple formats
+function parseDate(input) {
+    const formats = [
+        // Updated to explicitly look for space before A/P
+        "MM/DD/YYYY HH:mm",
+        "MM/DD/YYYY hh:mm A", // Corrected format for "10:00 AM"
+        "MM/DD/YY HH:mm",
+        "MM/DD/YY hh:mm A"    // Corrected format for "10:00 AM"
+    ];
+
+    let parsed = moment(input, formats, true);
+    return parsed.isValid() ? parsed : null;
+}
+
+function calculate() {
+
+    let miles = parseFloat(document.getElementById("miles").value);
+    let delInput = document.getElementById("delBacktrack").value.trim();
+
+    // Reset values in case of error
+    document.getElementById("hoursA").textContent = '';
+    document.getElementById("roundA").textContent = '';
+    document.getElementById("scheduleA").textContent = '';
+    document.getElementById("hoursB").textContent = '';
+    document.getElementById("roundB").textContent = '';
+    document.getElementById("scheduleB").textContent = '';
+    document.getElementById("boxA").classList.remove("highlight");
+    document.getElementById("boxB").classList.remove("highlight");
+
+    if (!miles || miles <= 0) {
+        alert("Please enter valid Transit Miles.");
+        return;
+    }
+    let delDate = parseDate(delInput);
+    if (!delDate) {
+        alert("Invalid Delivery End Backtrack format. Please use MM/DD/YYYY HH:MM AM/PM (e.g., 10/09/2025 10:00 AM)");
+        return;
+    }
+
+    // FORMULAS
+
+    // 1. HOURS
+    let hours = miles / 42;
+
+    // 2. ROUND OFF CALCULATIONS
+    // The original logic for roundA seems to be: if there's any decimal (>0.01), round up. Otherwise, just use the floor (which is the same as the number itself if it's an integer).
+    let roundA = (hours % 1 > 0.01) ? Math.ceil(hours) : Math.floor(hours);
+    
+    // The original logic for roundB seems to be: same rounding as A, but add 10 hours.
+    let roundB = roundA + 10; 
+
+    // 3. SCHEDULE END CALCULATIONS
+    let scheduleA = delDate.clone().subtract(roundA, "hours").format("MM/DD/YYYY HH:mm");
+    let scheduleB = delDate.clone().subtract(roundB, "hours").format("MM/DD/YYYY HH:mm");
+
+    // DISPLAY VALUES
+    document.getElementById("hoursA").textContent = hours.toFixed(2);
+    document.getElementById("roundA").textContent = roundA;
+    document.getElementById("scheduleA").textContent = scheduleA;
+
+    document.getElementById("hoursB").textContent = hours.toFixed(2);
+    document.getElementById("roundB").textContent = roundB;
+    document.getElementById("scheduleB").textContent = scheduleB;
+
+    // APPLY highlight based on miles
+    if (miles <= 500) {
+        document.getElementById("boxA").classList.add("highlight");
+    } else {
+        document.getElementById("boxB").classList.add("highlight");
+    }
+}
+
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+
+</body>
+</html>
